@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data: https://raw.githubusercontent.com; connect-src https://raw.githubusercontent.com https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>AL NAGAAR</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AL NAGAAR">
+<meta name="theme-color" content="#134e4a">
+<style>
+  :root{--main:#0f766e;--dark:#134e4a;--bg:#f3f8f8;--line:#dbe7e6;--muted:#64748b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:#10201f;font-family:Tahoma,Arial,sans-serif}
+  header{position:sticky;top:0;z-index:2;background:var(--dark);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  header h1{margin:0;font-size:18px}
+  a.cartLink{color:#fff;text-decoration:none;background:var(--main);padding:8px 14px;border-radius:20px;white-space:nowrap}
+  main{max-width:1000px;margin:auto;padding:16px}
+  .hero{background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;border-radius:16px;padding:24px;margin-bottom:16px}
+  .hero h2{margin:0 0 6px}
+  .hero p{margin:0}
+  .filters{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-bottom:14px}
+  input,select,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+  .products{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+  .card,.box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
+  .card{display:flex;flex-direction:column;gap:8px;text-align:center}
+  .icon{font-size:40px}
+  .card h3{margin:0;font-size:15px;flex:1}
+  .card small{color:var(--muted)}
+  .price{color:var(--main);font-weight:bold;font-size:18px}
+  button{border:0;border-radius:10px;background:var(--main);color:#fff;padding:10px 14px;font:inherit;font-weight:bold;cursor:pointer}
+  button:hover{filter:brightness(1.1)}
+  .box{margin-top:18px}
+  .box h2{margin-top:0;font-size:17px}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .row span:first-child{flex:1;min-width:140px}
+  .qty button{padding:5px 12px}
+  .qty b{display:inline-block;min-width:30px;text-align:center}
+  .total{font-size:18px;font-weight:bold;margin:12px 0}
+  form{display:grid;gap:10px}
+  #msg{min-height:20px;color:var(--dark);font-size:14px}
+  #orderText{display:none;height:180px}
+  footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+  @media(max-width:500px){.filters{grid-template-columns:1fr}}
+  [hidden]{display:none!important}
+  .card img{width:100%;height:130px;object-fit:contain}
+  .row img{width:48px;height:48px;object-fit:cover;border-radius:8px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1 id="storeName"></h1>
+  <a class="cartLink" href="#cartBox">🛒 السلة (<span id="count">0</span>)</a>
+</header>
+
+<main>
+  <div class="hero">
+    <h2>مستلزمات عيادات الأسنان</h2>
+    <p>اختر المنتجات وأرسل طلبك، وسنتواصل معك للتأكيد.</p>
+  </div>
+
+  <div class="filters">
+    <input id="search" type="search" placeholder="ابحث عن منتج" aria-label="بحث">
+    <select id="category" aria-label="القسم"></select>
+  </div>
+
+  <div class="products" id="products"></div>
+
+  <section class="box" id="cartBox">
+    <h2>سلة المشتريات</h2>
+    <div id="cart"></div>
+    <div class="total">الإجمالي: <span id="total"></span></div>
+
+    <form id="orderForm">
+      <input id="name" required maxlength="60" placeholder="الاسم / اسم العيادة" autocomplete="name">
+      <input id="phone" required type="tel" pattern="01[0125][0-9]{8}" title="رقم موبايل مصري من 11 رقم" placeholder="رقم الموبايل" autocomplete="tel">
+      <textarea id="address" required maxlength="200" rows="2" placeholder="العنوان بالتفصيل"></textarea>
+      <button>إرسال الطلب على واتساب</button>
+    </form>
+    <p id="msg" role="status"></p>
+    <textarea id="orderText" readonly aria-label="نص الطلب"></textarea>
+  </section>
+
+  <button type="button" id="adminOpen" style="margin-top:18px;background:#64748b">⚙️ إدارة المنتجات (لصاحب المتجر)</button>
+  <section class="box" id="admin" hidden>
+    <h2>إدارة المنتجات</h2>
+    <form id="login">
+      <input id="token" type="password" required placeholder="الصق المفتاح السري هنا" autocomplete="off">
+      <button>دخول</button>
+    </form>
+    <div id="panel" hidden>
+      <form id="addForm">
+        <input id="newName" required maxlength="80" placeholder="اسم المنتج">
+        <input id="newPrice" required inputmode="decimal" placeholder="السعر">
+        <input id="newCat" maxlength="30" placeholder="القسم">
+        <label>صورة المنتج (اختياري)<input id="newImg" type="file" accept="image/*"></label>
+        <button>➕ إضافة المنتج</button>
+      </form>
+      <div id="adminList"></div>
+      <input id="pick" type="file" accept="image/*" hidden>
+      <button type="button" id="logout" style="margin-top:10px;background:#b91c1c">خروج ومسح المفتاح من الجهاز</button>
+    </div>
+    <p id="adminMsg" role="status"></p>
+  </section>
+</main>
+
+<footer>الأسعار لا تشمل الشحن. الدفع عند الاستلام.</footer>
+
+<script>
+'use strict';
+
+/* ========= عدّل هنا ========= */
+const STORE = {
+  name: '🦷 AL NAGAAR',      // اسم متجرك
+  whatsapp: '201204329666',                 // رقمك بالصيغة الدولية، مثال الشكل: 2010XXXXXXXX
+  currency: 'ج.م'
+};
+const LIST_URL = 'https://raw.githubusercontent.com/gebaalyibrahim-web/dental-store/main/products.txt';
+let PRODUCTS = [];
+/* ============================ */
+
+const $ = id => document.getElementById(id);
+const money = n => n.toLocaleString('ar-EG') + ' ' + STORE.currency;
+const MAX_QTY = 999;
+
+// السلة تحفظ رقم المنتج والكمية فقط، والسعر يؤخذ دائماً من القائمة
+let cart = {};
+
+// كل سطر: اسم المنتج، السعر، القسم
+function parse(text){
+  const seen = new Set();
+  return text.split('\n').map(line => {
+    const [name, price, cat, img] = line.split(/[،,|]/).map(x => x.trim());
+    const digits = String(price || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+    return {id: name, name, price: Number(digits), cat: cat || 'أخرى', icon: '🦷',
+      img: /^[a-z0-9]+\.jpg$/.test(img || '') ? img : ''};
+  }).filter(p => p.name && p.price > 0 && !seen.has(p.id) && seen.add(p.id));
+}
+
+function show(list){
+  PRODUCTS = list;
+  for (const id of Object.keys(cart)) if (!list.some(p => p.id === id)) delete cart[id];
+  const chosen = $('category').value;
+  const cats = [...new Set(list.map(p => p.cat))];
+  $('category').replaceChildren(new Option('كل الأقسام', ''), ...cats.map(c => new Option(c, c)));
+  $('category').value = cats.includes(chosen) ? chosen : '';
+  renderProducts();
+  renderCart();
+}
+
+const API_URL = 'https://api.github.com/repos/gebaalyibrahim-web/dental-store/contents/products.txt';
+const getToken = () => { try { return localStorage.getItem('token') || ''; } catch (e) { return ''; } };
+const digits = v => String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+let busy = false;
+
+// المفتاح محفوظ على جهاز صاحب المتجر فقط، ولا يوجد داخل الكود
+async function api(token, options, url = API_URL){
+  const res = await fetch(url, {cache: 'no-store', ...options,
+    headers: {Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json'}});
+  if (res.status === 401) throw new Error('المفتاح غير صحيح أو انتهت مدته');
+  if (res.status === 403 || res.status === 404) throw new Error('المفتاح ليس له صلاحية التعديل (Contents: Read and write)');
+  if (!res.ok) throw new Error('تعذر الاتصال، حاول مرة أخرى');
+  return res.json();
+}
+async function readFile(token){
+  const file = await api(token);
+  const bytes = Uint8Array.from(atob(file.content.replace(/\s/g, '')), c => c.charCodeAt(0));
+  return {text: new TextDecoder().decode(bytes), sha: file.sha};
+}
+async function save(edit, done){
+  if (busy) return false;
+  busy = true;
+  $('adminMsg').textContent = 'جاري الحفظ...';
+  try {
+    const file = await readFile(getToken());
+    const lines = edit(file.text.split('\n').map(l => l.trim()).filter(Boolean));
+    const text = lines.join('\n') + '\n';
+    const bytes = new TextEncoder().encode(text);
+    await api(getToken(), {method: 'PUT', body: JSON.stringify({
+      message: 'update products', sha: file.sha,
+      content: btoa(Array.from(bytes, b => String.fromCharCode(b)).join(''))
+    })});
+    try { localStorage.setItem('list', text); } catch (e) {}
+    show(parse(text));
+    drawAdmin();
+    $('adminMsg').textContent = done;
+    return true;
+  } catch (e) {
+    $('adminMsg').textContent = e.message;
+    return false;
+  } finally { busy = false; }
+}
+const IMG_RAW = 'https://raw.githubusercontent.com/gebaalyibrahim-web/dental-store/main/images/';
+const IMG_API = 'https://api.github.com/repos/gebaalyibrahim-web/dental-store/contents/images/';
+function picture(p){
+  const img = el('img');
+  img.src = IMG_RAW + p.img;
+  img.alt = p.name;
+  return img;
+}
+// تصغير الصورة ثم رفعها
+function shrink(file){
+  return new Promise((ok, fail) => {
+    const bad = () => fail(new Error('تعذر قراءة الصورة، اختر صورة أخرى'));
+    const reader = new FileReader();
+    reader.onerror = bad;
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = bad;
+      img.onload = () => {
+        const scale = Math.min(1, 600 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * scale);
+        c.height = Math.round(img.height * scale);
+        const g = c.getContext('2d');
+        g.fillStyle = '#fff';
+        g.fillRect(0, 0, c.width, c.height);
+        g.drawImage(img, 0, 0, c.width, c.height);
+        ok(c.toDataURL('image/jpeg', 0.8).split(',')[1]);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+async function upload(file){
+  $('adminMsg').textContent = 'جاري رفع الصورة...';
+  const name = Date.now().toString(36) + '.jpg';
+  const content = await shrink(file);
+  await api(getToken(), {method: 'PUT', body: JSON.stringify({message: 'add image', content})}, IMG_API + name);
+  return name;
+}
+let target = '';
+$('pick').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const img = await upload(file);
+    await save(lines => lines.map(l => {
+      const parts = l.split(/[،,|]/).map(x => x.trim());
+      return parts[0] === target ? [parts[0], parts[1], parts[2] || 'أخرى', img].join('، ') : l;
+    }), 'تم تغيير الصورة ✅');
+  } catch (err) { $('adminMsg').textContent = err.message; }
+});
+function drawAdmin(){
+  $('adminList').replaceChildren(...PRODUCTS.map(p => {
+    const row = el('div', undefined, 'row');
+    let sure = false;
+    const del = button('🗑 حذف', () => {
+      if (!sure) { sure = true; del.textContent = 'اضغط للتأكيد'; return; }
+      save(lines => lines.filter(l => l.split(/[،,|]/)[0].trim() !== p.id), 'تم الحذف');
+    });
+    del.style.background = '#b91c1c';
+    const photo = button('📷 الصورة', () => { target = p.id; $('pick').click(); });
+    if (p.img) row.append(picture(p));
+    row.append(el('span', p.name + ' - ' + money(p.price)), photo, del);
+    return row;
+  }));
+}
+function openPanel(){
+  $('login').hidden = true;
+  $('panel').hidden = false;
+  drawAdmin();
+}
+$('adminOpen').addEventListener('click', () => {
+  $('admin').hidden = !$('admin').hidden;
+  if (!$('admin').hidden && getToken()) openPanel();
+  if (!$('admin').hidden) $('admin').scrollIntoView();
+});
+$('login').addEventListener('submit', async e => {
+  e.preventDefault();
+  const token = $('token').value.trim();
+  $('adminMsg').textContent = 'جاري التحقق...';
+  try {
+    const file = await readFile(token);
+    localStorage.setItem('token', token);
+    $('token').value = '';
+    show(parse(file.text));
+    openPanel();
+    $('adminMsg').textContent = 'تم الدخول';
+  } catch (err) { $('adminMsg').textContent = err.message; }
+});
+$('addForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const clean = v => v.replace(/[،,|\r\n]/g, ' ').trim();
+  const name = clean($('newName').value), cat = clean($('newCat').value) || 'أخرى';
+  const price = Number(digits($('newPrice').value.trim()));
+  if (!name || !(price > 0)) { $('adminMsg').textContent = 'اكتب الاسم وسعراً صحيحاً'; return; }
+  if (PRODUCTS.some(p => p.id === name)) { $('adminMsg').textContent = 'المنتج موجود. احذفه ثم أضفه بالسعر الجديد'; return; }
+  const file = $('newImg').files[0];
+  let img = '';
+  if (file) {
+    try { img = await upload(file); }
+    catch (err) { $('adminMsg').textContent = err.message; return; }
+  }
+  if (await save(lines => [...lines, [name, price, cat, img].filter(Boolean).join('، ')], 'تمت الإضافة ✅')) e.target.reset();
+});
+$('logout').addEventListener('click', () => {
+  try { localStorage.removeItem('token'); } catch (e) {}
+  $('panel').hidden = true;
+  $('login').hidden = false;
+  $('adminMsg').textContent = '';
+});
+
+async function load(){
+  try {
+    let text;
+    if (getToken()) text = (await readFile(getToken())).text;
+    else {
+      const res = await fetch(LIST_URL, {cache: 'no-store'});
+      if (!res.ok) throw new Error(res.status);
+      text = await res.text();
+    }
+    try { localStorage.setItem('list', text); } catch (e) {}
+    show(parse(text));
+  } catch (e) {
+    let old = '';
+    try { old = localStorage.getItem('list') || ''; } catch (_) {}
+    show(parse(old));
+    if (!PRODUCTS.length) $('products').replaceChildren(el('p', 'تعذر تحميل المنتجات. تأكد من الإنترنت ثم أعد فتح التطبيق.'));
+  }
+}
+
+function el(tag, text, className){
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+function button(text, action, label){
+  const b = el('button', text);
+  b.type = 'button';
+  if (label) b.setAttribute('aria-label', label);
+  b.addEventListener('click', action);
+  return b;
+}
+const items = () => PRODUCTS.filter(p => cart[p.id]);
+const total = () => items().reduce((s, p) => s + p.price * cart[p.id], 0);
+
+function change(id, step){
+  const q = Math.min(MAX_QTY, (cart[id] || 0) + step);
+  if (q > 0) cart[id] = q; else delete cart[id];
+  try { void 0; } catch (e) {}
+  $('orderText').style.display = 'none';
+  $('msg').textContent = '';
+  renderCart();
+}
+
+function renderProducts(){
+  const word = $('search').value.trim();
+  const cat = $('category').value;
+  const list = PRODUCTS.filter(p => (!cat || p.cat === cat) && p.name.includes(word));
+  $('products').replaceChildren(...list.map(p => {
+    const card = el('article', undefined, 'card');
+    card.append(
+      p.img ? picture(p) : el('div', p.icon, 'icon'), el('h3', p.name), el('small', p.cat),
+      el('div', money(p.price), 'price'),
+      button('أضف للسلة', () => change(p.id, 1))
+    );
+    return card;
+  }));
+  if (!list.length) $('products').append(el('p', 'لا توجد منتجات مطابقة'));
+}
+
+function renderCart(){
+  $('cart').replaceChildren(...items().map(p => {
+    const row = el('div', undefined, 'row');
+    const qty = el('span', undefined, 'qty');
+    qty.append(
+      button('+', () => change(p.id, 1), 'زيادة ' + p.name),
+      el('b', cart[p.id]),
+      button('−', () => change(p.id, -1), 'تقليل ' + p.name)
+    );
+    row.append(el('span', p.name), qty, el('span', money(p.price * cart[p.id])));
+    return row;
+  }));
+  if (!items().length) $('cart').append(el('p', 'السلة فارغة'));
+  $('count').textContent = items().reduce((s, p) => s + cart[p.id], 0);
+  $('total').textContent = money(total());
+}
+
+$('orderForm').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!items().length) { $('msg').textContent = 'أضف منتجاً للسلة أولاً'; return; }
+  const order = [
+    'طلب جديد من ' + STORE.name,
+    ...items().map(p => `- ${p.name} × ${cart[p.id]} = ${money(p.price * cart[p.id])}`),
+    'الإجمالي: ' + money(total()),
+    'الاسم: ' + $('name').value.trim(),
+    'الموبايل: ' + $('phone').value.trim(),
+    'العنوان: ' + $('address').value.trim()
+  ].join('\n');
+
+  $('orderText').value = order;
+  $('orderText').style.display = 'block';
+  if (!/^\d{10,15}$/.test(STORE.whatsapp)) {
+    $('msg').textContent = 'لم يتم ضبط رقم واتساب المتجر بعد. انسخ نص الطلب التالي.';
+    return;
+  }
+  $('msg').textContent = 'اضغط إرسال داخل واتساب لإتمام الطلب. إذا لم يفتح، انسخ النص التالي.';
+  window.open('https://wa.me/' + STORE.whatsapp + '?text=' + encodeURIComponent(order), '_blank', 'noopener,noreferrer');
+});
+
+$('storeName').textContent = STORE.name;
+$('search').addEventListener('input', renderProducts);
+$('category').addEventListener('change', renderProducts);
+load();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+</script>
+</body>
+</html>
