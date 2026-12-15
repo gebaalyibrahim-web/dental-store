@@ -116,6 +116,49 @@
   .fab[hidden]{display:none}
   .fab>span:last-child{background:var(--gold);color:#3b2a00;padding:6px 14px;border-radius:20px}
   footer{padding-bottom:40px}
+
+  body{background:#f9f8f6}
+  .promo,.perks,.sec,.hero{display:none}
+  header{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#f9f8f6;box-shadow:0 2px 10px #0001}
+  header h1{order:1;margin:0;font-size:19px;white-space:nowrap}
+  header #search{order:2;flex:1;min-width:0;width:auto;margin:0;background:#fff;border:2px solid #222;border-radius:30px;padding:10px 16px;font-size:14px}
+  header .cartLink{order:3;background:none;color:#222;padding:4px 6px;font-size:22px;white-space:nowrap}
+  header .cartLink span{font-size:13px;font-weight:bold;background:#0f766e;color:#fff;border-radius:20px;padding:1px 7px;margin-right:2px}
+  main{padding:0 10px}
+  .title{font-family:Georgia,"Times New Roman",serif;font-size:30px;text-align:center;margin:18px 0 12px;color:#222}
+  .chips{padding:2px 2px 14px;gap:8px}
+  .chips button{background:#fff;border:1.5px solid #222;border-radius:30px;padding:9px 18px;box-shadow:none;font-size:14px;font-weight:bold;color:#222;white-space:nowrap}
+  .chips i{display:none}
+  .chips .on{background:#222;color:#fff}
+  .products{gap:18px 8px;margin:0 -4px}
+  .card{background:none;box-shadow:none;border-radius:0;padding:0;gap:3px;overflow:visible}
+  .card .icon,.card img{border-radius:12px}
+  .card h3{font-weight:normal;font-size:14px;min-height:0;margin:6px 2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card small{background:none;color:#6b7280;padding:0;margin:0 2px;font-size:12px}
+  .price{color:#222;font-size:20px;margin:2px 2px 0}
+  .ship{display:inline-block;width:fit-content;background:#bfe5a8;color:#143d00;font-weight:bold;font-size:12px;padding:3px 9px;border-radius:8px;margin:2px}
+  .card>button:not(.fav){background:#fff;color:#222;border:1.5px solid #222;border-radius:30px;padding:9px;margin:6px 2px 0}
+  .card>button.added{background:#222;color:#fff}
+  .card .fav{top:8px;left:8px}
+  .fab{background:#222}
+
+  :root{--main:#f1641e;--dark:#222;--soft:#fdebd0;--gold:#f1641e}
+  body{background:#f9f8f6;color:#222}
+  header{background:#f9f8f6}
+  header h1{color:#f1641e;font-family:Georgia,"Times New Roman",serif;font-size:21px}
+  header #search{background:#fff url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'><circle cx='18' cy='18' r='18' fill='%23f1641e'/><circle cx='16' cy='16' r='6.5' fill='none' stroke='white' stroke-width='2.6'/><path d='M21 21l6 6' stroke='white' stroke-width='2.6' stroke-linecap='round'/></svg>") no-repeat left 6px center/32px;padding-left:46px}
+  header .cartLink span{background:#f1641e}
+  .chips button:hover{background:#eee}
+  .chips .on{background:#222;color:#fff}
+  .price{color:#222}
+  .ship{background:#bfe5a8;color:#143d00}
+  .card>button.added{background:#222;color:#fff}
+  .fab{background:#222;color:#fff}
+  .fab>span:last-child{background:#f1641e;color:#fff}
+  .box h2{font-family:Georgia,"Times New Roman",serif;font-weight:normal;font-size:22px}
+  form button,#send{background:#222;color:#fff;border-radius:30px}
+  .row button{background:#222}
+  a{color:#f1641e}
 </style>
 </head>
 <body>
@@ -123,8 +166,8 @@
 <div class="promo">🚚 توصيل لجميع المحافظات · 💵 الدفع عند الاستلام</div>
 <header>
   <h1 id="storeName"></h1>
-  <a class="cartLink" href="#cartBox">🛒 السلة (<span id="count">0</span>)</a>
-  <input id="search" type="search" placeholder="ابحث عن منتج" aria-label="بحث">
+  <a class="cartLink" href="#cartBox">🛒<span id="count">0</span></a>
+  <input id="search" type="search" placeholder="ابحث" aria-label="بحث">
 </header>
 
 <main>
@@ -145,6 +188,7 @@
     <select id="category" aria-label="القسم"></select>
   </div>
 
+  <h2 class="title">مستلزمات الأسنان</h2>
   <div class="chips" id="chips"></div>
   <div class="products" id="products"></div>
 
@@ -476,7 +520,7 @@ function renderProducts(){
     const card = el('article', undefined, 'card');
     card.append(
       p.img ? picture(p) : el('div', p.icon, 'icon'), el('h3', p.name), el('small', p.cat),
-      el('div', money(p.price), 'price'),
+      el('div', money(p.price), 'price'), el('span', '💵 الدفع عند الاستلام', 'ship'),
       addButton(p),
       heart(p)
     );
