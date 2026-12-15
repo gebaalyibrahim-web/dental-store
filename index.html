@@ -46,6 +46,36 @@
   [hidden]{display:none!important}
   .card img{width:100%;height:130px;object-fit:contain}
   .row img{width:48px;height:48px;object-fit:cover;border-radius:8px}
+
+  body{background:#fff;color:#222}
+  header{background:#fff;color:#222;border-bottom:1px solid #eee;display:grid;grid-template-columns:1fr auto;padding:12px 14px}
+  header h1{color:#134e4a}
+  a.cartLink{background:#f1f5f4;color:#222}
+  header #search{grid-column:1/-1;border:2px solid #222;border-radius:30px;padding:12px 18px}
+  .hero{background:#e6f4f1;color:#134e4a;border-radius:18px;text-align:center;padding:22px 16px}
+  .hero h2{font-family:Georgia,"Times New Roman",serif;font-weight:normal;font-size:22px}
+  .filters{display:block}
+  #category{display:none}
+  .chips{display:flex;gap:14px;overflow-x:auto;padding:2px 0 10px}
+  .chips button{flex:none;width:76px;background:none;color:#222;padding:0;font-size:12px;font-weight:normal}
+  .chips i{display:flex;align-items:center;justify-content:center;width:68px;height:68px;margin:0 auto 6px;border-radius:50%;background:#f1f5f4 center/cover;font-style:normal;font-size:28px;border:2px solid transparent}
+  .chips .on{font-weight:bold}
+  .chips .on i{border-color:#222}
+  .products{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 10px}
+  @media(min-width:700px){.products{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .products>p{grid-column:1/-1;text-align:center}
+  .card{border:0;border-radius:0;padding:0;text-align:right;gap:4px;position:relative}
+  .card .icon,.card img{width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:14px;background:#f4f6f6}
+  .card .icon{display:flex;align-items:center;justify-content:center;font-size:54px}
+  .card h3{font-weight:normal;font-size:14px;line-height:1.5}
+  .card small{font-size:11px}
+  .price{color:#222;font-size:17px}
+  .card>button{background:#fff;color:#222;border:2px solid #222;border-radius:30px;padding:8px;font-size:13px}
+  .card>button.added{background:#222;color:#fff}
+  .card .fav{position:absolute;top:8px;left:8px;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:#fff;color:#222;font-size:20px;box-shadow:0 2px 6px #0003}
+  .card .fav[aria-pressed="true"]{color:#dc2626}
+  .box{border-radius:18px}
+  form button{border-radius:30px}
 </style>
 </head>
 <body>
@@ -53,6 +83,7 @@
 <header>
   <h1 id="storeName"></h1>
   <a class="cartLink" href="#cartBox">🛒 السلة (<span id="count">0</span>)</a>
+  <input id="search" type="search" placeholder="ابحث عن منتج" aria-label="بحث">
 </header>
 
 <main>
@@ -62,10 +93,11 @@
   </div>
 
   <div class="filters">
-    <input id="search" type="search" placeholder="ابحث عن منتج" aria-label="بحث">
+    
     <select id="category" aria-label="القسم"></select>
   </div>
 
+  <div class="chips" id="chips"></div>
   <div class="products" id="products"></div>
 
   <section class="box" id="cartBox">
@@ -349,22 +381,69 @@ function change(id, step){
   renderCart();
 }
 
+let favs = [];
+try { favs = JSON.parse(localStorage.getItem('favs') || '[]'); } catch (e) {}
+if (!Array.isArray(favs)) favs = [];
+let onlyFavs = false;
+
+function renderChips(){
+  const chosen = $('category').value;
+  const chip = (label, icon, image, on, action) => {
+    const b = button('', action);
+    const circle = el('i', image ? '' : icon);
+    if (image) circle.style.backgroundImage = 'url("' + IMG_RAW + image + '")';
+    b.append(circle, el('span', label));
+    b.className = on ? 'on' : '';
+    b.setAttribute('aria-pressed', on);
+    return b;
+  };
+  const pick = (cat, fav) => () => { $('category').value = cat; onlyFavs = fav; renderProducts(); };
+  $('chips').replaceChildren(
+    chip('الكل', '🛍️', '', !chosen && !onlyFavs, pick('', false)),
+    chip('المفضلة', '♥', '', onlyFavs, pick('', true)),
+    ...[...new Set(PRODUCTS.map(p => p.cat))].map(c =>
+      chip(c, '🦷', (PRODUCTS.find(p => p.cat === c && p.img) || {}).img, chosen === c, pick(c, false)))
+  );
+}
+function heart(p){
+  const on = favs.includes(p.id);
+  const b = button(on ? '♥' : '♡', () => {
+    favs = on ? favs.filter(x => x !== p.id) : [...favs, p.id];
+    try { localStorage.setItem('favs', JSON.stringify(favs)); } catch (e) {}
+    renderProducts();
+  }, 'المفضلة: ' + p.name);
+  b.className = 'fav';
+  b.setAttribute('aria-pressed', on);
+  return b;
+}
+
 function renderProducts(){
+  renderChips();
   const word = $('search').value.trim();
   const cat = $('category').value;
-  const list = PRODUCTS.filter(p => (!cat || p.cat === cat) && p.name.includes(word));
+  const list = PRODUCTS.filter(p => (!cat || p.cat === cat) && (!onlyFavs || favs.includes(p.id)) && p.name.toLowerCase().includes(word.toLowerCase()));
   $('products').replaceChildren(...list.map(p => {
     const card = el('article', undefined, 'card');
     card.append(
       p.img ? picture(p) : el('div', p.icon, 'icon'), el('h3', p.name), el('small', p.cat),
       el('div', money(p.price), 'price'),
-      button('أضف للسلة', () => change(p.id, 1))
+      addButton(p),
+      heart(p)
     );
     return card;
   }));
   if (!list.length) $('products').append(el('p', 'لا توجد منتجات مطابقة'));
 }
 
+function addButton(p){
+  const b = button('أضف للسلة', () => {
+    change(p.id, 1);
+    b.textContent = 'في السلة ✓';
+    b.className = 'added';
+  });
+  if (cart[p.id]) { b.textContent = 'في السلة ✓'; b.className = 'added'; }
+  return b;
+}
 function renderCart(){
   $('cart').replaceChildren(...items().map(p => {
     const row = el('div', undefined, 'row');
